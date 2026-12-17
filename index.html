@@ -318,8 +318,8 @@
 
 <script src="vendor/lenis.min.js"></script>
 <script>
-  // Google Apps Script web-app URL that writes replies into the RSVP sheet.
-  const SHEET_ENDPOINT = ''; // paste your own Google Apps Script URL here; empty = replies are not sent anywhere
+  // RSVP answers are emailed by the small server in /server (same Gmail setup as the Alaa & Abdullah invitation).
+  const RSVP_ENDPOINT = '/api/rsvp';
   const WEDDING = new Date('2026-12-27T19:00:00+02:00');
 
   const params = new URLSearchParams(location.search);
@@ -628,18 +628,11 @@
       userAgent: navigator.userAgent.slice(0, 180),
     };
     if (!validate(d)) return;
-    if (!SHEET_ENDPOINT) { showThanks(d); return; }
     btn.disabled = true; btn.textContent = 'Sending…'; status.textContent = '';
-    const body = new URLSearchParams(d);
     try {
-      try {
-        const res = await fetch(SHEET_ENDPOINT, { method: 'POST', body });
-        const json = await res.json().catch(() => ({ ok: res.ok }));
-        if (!json.ok) throw new Error(json.error || 'Server error');
-      } catch (err) {
-        if (err instanceof TypeError) await fetch(SHEET_ENDPOINT, { method: 'POST', body, mode: 'no-cors' });
-        else throw err;
-      }
+      const res = await fetch(RSVP_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Server error');
       showThanks(d);
     } catch (err) {
       status.textContent = 'We couldn’t send your reply. Please check your connection and try again.';
